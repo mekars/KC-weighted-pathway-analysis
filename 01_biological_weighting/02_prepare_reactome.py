@@ -100,8 +100,7 @@ identical_groups = defaultdict(list)
 for pid, genes in gene_sets.items():
     identical_groups[genes].append(pid)
 
-## Retain one representative per unique gene set
-## Prefer leaf pathways and break ties by pathway ID
+## Retain one representative pathway per unique gene set and prefer leaf pathways and break ties by pathway ID
 representatives = set()
 
 for genes, ids in identical_groups.items():
