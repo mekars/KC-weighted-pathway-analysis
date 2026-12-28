@@ -75,7 +75,7 @@ Default directory: `results/simulations/pathway_weighting_factorial/`.
 | File | Contents |
 | --- | --- |
 | `simulation_score_tests.tsv.gz` | Replicate-level score-test results |
-| `simulation_rates.tsv` | Nominal power and type I error estimates |
+| `simulation_rates.tsv` | Nominal power and type I error estimates; null (type I error) rows use `n_causal` = 0 and `odds_ratio` = 1 |
 | `simulation_paired_differences.tsv` | Paired detection-rate differences and pathway-bootstrap confidence intervals |
 | `simulation_selected_pathways.tsv` | Selected pathway identifiers |
 
@@ -87,30 +87,27 @@ The association script constructs integrated weighted pathway burdens from binar
 
 | Input | Required fields or format |
 | --- | --- |
-| Long carrier TSV | `SAMPLE`, `gene_id`; optional binary `carrier` column |
-| Sparse carrier NPZ | Sample-by-gene sparse matrix; positive entries are converted to binary carrier indicators |
-| Sample TSV | `SAMPLE`; `row_index` for NPZ input; `phenotype` and `matched_set` if no separate metadata is provided |
-| Gene mapping TSV (NPZ only) | `GENE`, `col_index` |
-| Separate matching metadata (optional) | `SAMPLE`, `KC`, `subclass` or `SAMPLE`, `phenotype`, `matched_set` |
-| Weight reference | `pathway_id`, `ensembl_gene_id`, `combined_weight` |
+| Carrier matrix (`--carriers`, `.npz` only) | Sample-by-gene sparse matrix; positive entries are converted to binary carrier indicators |
+| Sample TSV | `row_index` (NPZ row position), `SAMPLE`, `phenotype` (binary case status: 1 = case, 0 = control), `matched_set` |
+| Gene mapping TSV (`--genes`, required) | `GENE` (HGNC symbol), `col_index` (NPZ column position) |
+| Weight reference | `pathway_id`, `ensembl_gene_id`, `combined_weight`, `pathway_name` |
 
 ### Run association testing
 
-Example using a sparse carrier matrix (replace the example input paths with your own):
+Replace the example input paths with your own:
 
 ```bash
 python 03_association_testing/01_pathway_association.py \
     --carriers /path/to/carrier_matrix.npz \
     --samples /path/to/samples.tsv \
     --genes /path/to/genes.tsv \
-    --metadata results/matching/matched_set_assignments.tsv \
     --reference results/reference.tsv \
     --permutations 100000 \
     --seed 20261125 \
     --output results/association
 ```
 
-Alternatively, use a long-format carrier TSV with `--carriers` and omit `--genes`. Omit `--metadata` if the sample table already includes phenotype and matched-set assignments.
+The carrier file must be a sparse `.npz` matrix. Case status and matched-set assignments are read from the sample table, and every sample in it must have both.
 
 ### Outputs
 
