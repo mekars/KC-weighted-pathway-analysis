@@ -187,35 +187,42 @@ def main():
 
 ##Calculate within-pathway connectivity
 
+##Flag genes whose Entrez ID appears in at least one GIANT edge at or above the threshold.
     m["giant_node_present"] = (
         m["entrez_norm"].isin(network_nodes)
     )
 
+##Degree: number of thresholded edges linking this gene to other genes in the same pathway (0 if no Entrez ID).
     m["within_pathway_degree"] = [
         edge_counts[(p, e)] if pd.notna(e) else 0
         for p, e in zip(m.pathway_id, m.entrez_norm)
     ]
 
+##Weighted degree: sum of edge posteriors to other genes in the same pathway.
     m["within_pathway_weight_sum"] = [
         weight_sums[(p, e)] if pd.notna(e) else 0.0
         for p, e in zip(m.pathway_id, m.entrez_norm)
     ]
 
+##Count each pathway's genes that are nodes in the thresholded network.
     pathway_network_counts = {
         p: len(nodes & network_nodes)
         for p, nodes in pathway_nodes.items()
     }
 
+##Add that count to every gene row of the pathway.
     m["n_pathway_network_genes"] = (
         m["pathway_id"]
         .map(pathway_network_counts)
         .astype(int)
     )
 
+##Maximum possible within-pathway partners for a gene, which is network genes in the pathway minus itself.
     denom = (
         m["n_pathway_network_genes"] - 1
     ).clip(lower=0)
 
+##Fraction of possible partners the gene is connected to. NaN when the pathway has fewer than 2 network genes.
     m["within_pathway_degree_fraction"] = np.where(
         denom > 0,
         m["within_pathway_degree"]
@@ -223,6 +230,7 @@ def main():
         np.nan
     )
 
+##Weighted connectivity (weight sum / possible partners)
     m["within_pathway_weighted_fraction"] = np.where(
         denom > 0,
         m["within_pathway_weight_sum"]
@@ -230,6 +238,7 @@ def main():
         np.nan
     )
 
+##Average posterior of the gene's within-pathway edges. NaN if it has none
     m["within_pathway_mean_edge_posterior"] = np.where(
         m["within_pathway_degree"] > 0,
         m["within_pathway_weight_sum"]
@@ -237,6 +246,7 @@ def main():
         np.nan
     )
 
+##Label why a gene has or lacks a network score: No unique Entrez ID, absent from the thresholded network or mapped.
     m["network_mapping_status"] = np.select(
         [
             m["entrez_norm"].isna(),
@@ -249,11 +259,13 @@ def main():
         default="mapped_in_network"
     )
 
+##Sanity check: each gene-pathway pair must appear once.
     if m.duplicated(
         ["pathway_id", "ensembl_gene_id"]
     ).any():
         raise AssertionError("Duplicate output gene-pathway pairs")
 
+ ##Weighted fractions must be in between 0 and 1
     scores = m["within_pathway_weighted_fraction"].dropna()
 
     if not scores.between(0, 1).all():
@@ -262,6 +274,7 @@ def main():
     out = Path(args.out)
     out.parent.mkdir(parents=True, exist_ok=True)
 
+##Sort and write the tsv
     m = m.sort_values(
         ["pathway_id", "ensembl_gene_id"]
     )
