@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+
 ##Select corneal cells from the CZI ocular surface atlas.
 
 import argparse
@@ -46,7 +47,7 @@ def main():
         n_obs, dtype=np.int64
     )
 
-##Select corneal cells
+##Select corneal cells from "normal" donors
 
     selected = meta.loc[
         meta["tissue"].astype(str).isin(TISSUES)
